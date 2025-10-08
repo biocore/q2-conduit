@@ -1,4 +1,5 @@
-# q2-conduit
+
+# <img src="resources/q2-conduit_logo.png" alt="q2-conduit logo" width="400">
 
 q2-conduit is a plugin that connects Conduit results to QIIME 2, acting as a
 converter that extracts QIIME-formatted artifacts from Conduit outputs for use
@@ -6,7 +7,18 @@ in downstream analyses.
 
 ## Overview
 
-The Conduit software (developed by [Dr. Charles Bayne](https://github.com/baynec2) in the lab of [Dr. David Gonzalez](https://www.gonzalezlab.org/)) provides a comprehensive metaproteomics workflow that combines peptide/protein identification and quantitation via [DIA-NN](https://pubmed.ncbi.nlm.nih.gov/31768060/) with extensive protein annotation support, as well as data integration and GUI features.  Protein quantitation and taxonomic identification outputs from Conduit can be imported into the [QIIME 2](https://qiime2.org/) software to enable instant integration with that platform's extensive analysis features.  q2-conduit is a QIIME 2 plugin that enables this import step.
+The Conduit software (developed by [Charlie Bayne](https://github.com/baynec2) 
+in the lab of [Dr. David Gonzalez](https://www.gonzalezlab.org/)) provides a 
+comprehensive metaproteomics workflow that combines peptide/protein 
+identification and quantitation via 
+[DIA-NN](https://pubmed.ncbi.nlm.nih.gov/31768060/) 
+with extensive protein annotation support, as well as data integration and
+GUI features designed specifically for metaproteomics.   
+
+Protein quantitation and taxonomic identification outputs from Conduit can be 
+imported into [QIIME 2](https://qiime2.org/), enabling seamless integration 
+with the platform’s extensive microbiome analysis tools. q2-conduit is a QIIME 2
+plugin that enables this import step.
 
 ## Installation
 
