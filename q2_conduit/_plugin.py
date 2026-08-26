@@ -8,13 +8,13 @@ FEATURE_KEY = 'Feature ID'
 
 
 # NB: Because there is a transformer on the plugin that can turn a
-# ConduitCountTable (which is what the plugin gets as its first
+# ConduitIntensityTable (which is what the plugin gets as its first
 # argument) into a pandas.DataFrame, and another that can turn a
 # ConduitTaxonomyTable (which is what the plugin gets as its second argument)
 # into a pandas.DataFrame, those transformations will be done
 # automagically and this will receive pandas.DataFrames as its arguments.
 def extract(
-        conduit_counts: pandas.DataFrame,
+        conduit_intensities: pandas.DataFrame,
         conduit_taxonomy: pandas.DataFrame) -> \
         (pandas.DataFrame, pandas.DataFrame):
 
@@ -22,16 +22,16 @@ def extract(
 
     Parameters
     ----------
-    conduit_counts : pandas.DataFrame
-        A DataFrame containing the content of a Conduit protein counts file.
+    conduit_intensities : pandas.DataFrame
+        A DataFrame containing the content of a Conduit protein intensity file.
     conduit_taxonomy : pandas.DataFrame
         A DataFrame containing the content of a Conduit taxonomy file.
 
     Returns
     -------
     feature_table_df : pandas.DataFrame
-        A DataFrame containing the Conduit counts linked to sample ids and the
-        original conduit protein feature ids.
+        A DataFrame containing the Conduit intensities linked to sample ids
+        and the original conduit protein feature ids.
     taxonomy_df : pandas.DataFrame
         A DataFrame linking the original conduit protein feature ids to
         the QIIME 2 taxonomy format.
@@ -48,8 +48,9 @@ def extract(
     # Generate the feature table
     # start by dropping the 2nd through 6th column and keeping everything after
     desired_col_names = \
-        [conduit_counts.columns[0]] + list(conduit_counts.columns[6:])
-    feature_table_df = conduit_counts[desired_col_names].copy()
+        [conduit_intensities.columns[0]] + \
+        list(conduit_intensities.columns[6:])
+    feature_table_df = conduit_intensities[desired_col_names].copy()
 
     # turn into a df without more than one protein id in each first-col cell
     feature_table_df = _resolve_multiprotein_records(feature_table_df)
@@ -83,11 +84,11 @@ def _generate_taxonomy_str(row):
     Returns
     -------
     str
-        A string formatted as "k__<kingdom value>;p__<phylum value>;<etc>".
+        A string formatted as "k__<kingdom value>; p__<phylum value>; <etc>".
         Any missing values will be left out of the string (e.g., if there is
         no genus but there is a family and a species, the string will not
-        include "g__<genus value>; and will instead look like
-        "f__<family value>;s__<species value>").
+        include "g__<genus value>" and will instead look like
+        "f__<family value>; s__<species value>").
     """
 
     taxonomy_levels = [KINGDOM_KEY, PHYLUM_KEY, CLASS_KEY,
@@ -100,9 +101,11 @@ def _generate_taxonomy_str(row):
 
         # get and lowercase the first letter of the level
         level_initial = level[0].lower()
-        taxonomy_pieces.append(f"{level_initial}__{row[level].strip()};")
+        taxonomy_pieces.append(f"{level_initial}__{row[level].strip()}")
 
-    result = " ".join(taxonomy_pieces)
+    # join with the separator rather than terminating each rank with it; a
+    # trailing semicolon asserts a further, empty rank
+    result = "; ".join(taxonomy_pieces)
     return result
 
 

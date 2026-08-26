@@ -1,4 +1,5 @@
 import io
+import warnings
 import pandas
 from typing import Dict, List, Optional, Union
 from qiime2.plugin import SemanticType, ValidationError
@@ -16,7 +17,7 @@ PHYLUM_KEY = "phylum"
 KINGDOM_KEY = "kingdom"
 PROTEIN_ID_KEY = "protein_id"
 
-# counts keys
+# intensity keys
 PROTEIN_GROUP_KEY = "Protein.Group"
 PROTEIN_NAMES_KEY = "Protein.Names"
 GENES_KEY = "Genes"
@@ -24,14 +25,21 @@ FIRST_PROTEIN_DESCRIPTION_KEY = "First.Protein.Description"
 NUM_SEQUENCES_KEY = "N.Sequences"
 NUM_PROTEOTYPIC_SEQUENCES_KEY = "N.Proteotypic.Sequences"
 
+# names Conduit's output files carry inside an artifact
+INTENSITY_FNAME = "conduit_protein_group_matrix.tsv"
+TAXONOMY_FNAME = "conduit_database_taxonomy.tsv"
+
 # Types
-ConduitCountTable = SemanticType("ConduitCountTable")
+ConduitIntensityTable = SemanticType("ConduitIntensityTable")
 ConduitTaxonomyTable = SemanticType("ConduitTaxonomyTable")
+
+# kept registered so artifacts imported before the rename still resolve
+ConduitCountTable = SemanticType("ConduitCountTable")
 
 
 # Formats
-class ConduitCountFormat(model.TextFileFormat):
-    """Represents a tab-delimited count file produced by Conduit."""
+class ConduitIntensityFormat(model.TextFileFormat):
+    """Represents a tab-delimited intensity file produced by Conduit."""
 
     def _validate_(self, level):
         expected_columns = [PROTEIN_GROUP_KEY, PROTEIN_NAMES_KEY, GENES_KEY,
@@ -50,10 +58,32 @@ class ConduitCountFormat(model.TextFileFormat):
 
     # also will need to split protein group entries that contain one or more
     # ';' characters; what then? Give each its own row with the same
-    # sample counts? Or just keep the first one and drop the rest? Or?
+    # sample intensities? Or just keep the first one and drop the rest? Or?
 
-    # also, some samples have "NA" for counts; is that like zero?  I don't see
-    # any actual zeroes ...
+    # also, some samples have "NA" for intensities;  I don't
+    # see any actual zeroes ...
+
+
+class ConduitCountFormat(ConduitIntensityFormat):
+    """Deprecated predecessor of ConduitIntensityFormat.
+
+    Validation is inherited unchanged; the only added behavior is a
+    warning raised when new data is created under the deprecated name.
+    """
+
+    def _validate_(self, level):
+        # a fresh import validates at 'max', while routine use of an
+        # already-imported artifact validates at 'min', so gating on 'max'
+        # warns whoever creates new deprecated data without nagging anyone
+        # working with data imported before the rename
+        if level == 'max':
+            warnings.warn(
+                "ConduitCountTable is deprecated: the values it holds are "
+                "intensities, not counts. Import new data as "
+                "ConduitIntensityTable. Artifacts already imported as "
+                "ConduitCountTable remain usable.",
+                FutureWarning)
+        super()._validate_(level)
 
 
 class ConduitTaxonomyFormat(model.TextFileFormat):
@@ -67,13 +97,16 @@ class ConduitTaxonomyFormat(model.TextFileFormat):
                               SPECIES_KEY],)
 
 
+ConduitIntensityDirectoryFormat = model.SingleFileDirectoryFormat(
+    'ConduitIntensityDirectoryFormat', INTENSITY_FNAME,
+    ConduitIntensityFormat)
+
+# keeps its original name string so pre-rename archives still resolve
 ConduitCountDirectoryFormat = model.SingleFileDirectoryFormat(
-    'ConduitCountDirectoryFormat', 'conduit_protein_group_matrix.tsv',
-    ConduitCountFormat)
+    'ConduitCountDirectoryFormat', INTENSITY_FNAME, ConduitCountFormat)
 
 ConduitTaxonomyDirectoryFormat = model.SingleFileDirectoryFormat(
-    'ConduitTaxonomyDirectoryFormat', 'conduit_database_taxonomy.tsv',
-    ConduitTaxonomyFormat)
+    'ConduitTaxonomyDirectoryFormat', TAXONOMY_FNAME, ConduitTaxonomyFormat)
 
 
 def _validate_text_file(fp_or_stream: Union[str, io.TextIOWrapper],

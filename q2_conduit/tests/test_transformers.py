@@ -3,7 +3,8 @@ import pandas
 from pandas.testing import assert_frame_equal
 from qiime2.plugin.testing import TestPluginBase
 from q2_conduit import (
-    PACKAGE_NAME, ConduitCountFormat, ConduitTaxonomyFormat)
+    PACKAGE_NAME, ConduitIntensityFormat, ConduitCountFormat,
+    ConduitTaxonomyFormat)
 from q2_conduit._formats_and_types import (
     PROTEIN_ID_KEY, KINGDOM_KEY, PHYLUM_KEY, CLASS_KEY, ORDER_KEY,
     SPECIES_KEY, GENUS_KEY, FAMILY_KEY,
@@ -12,7 +13,7 @@ from q2_conduit._formats_and_types import (
     NUM_PROTEOTYPIC_SEQUENCES_KEY)
 
 
-class TestConduitCountTableFormatTransformers(TestPluginBase):
+class TestConduitIntensityTableFormatTransformers(TestPluginBase):
     package = f'{PACKAGE_NAME}.tests'
 
     expected_dict = {
@@ -74,10 +75,31 @@ class TestConduitCountTableFormatTransformers(TestPluginBase):
             1223980.0, 2247030.0, 604780.0, 1213390.0,
             426548.0, 130829.0, 9251.36, 580894.0]}
 
-    def test_conduitcounttableformat_to_dataframe(self):
+    def test_conduitintensitytableformat_to_dataframe(self):
         input_fname = "protein_group_matrix_short.tsv"
 
         expected_df = pandas.DataFrame(self.expected_dict)
+
+        _, obs_df = self.transform_format(
+            ConduitIntensityFormat, pandas.DataFrame,
+            filename=input_fname)
+
+        assert_frame_equal(obs_df, expected_df)
+
+
+# same-pattern-ok: one transformer test class per format kept explicit
+class TestConduitCountTableFormatTransformers(TestPluginBase):
+    """Covers the deprecated format retained for pre-rename artifacts."""
+
+    package = f'{PACKAGE_NAME}.tests'
+
+    def test_conduitcounttableformat_to_dataframe(self):
+        input_fname = "protein_group_matrix_short.tsv"
+
+        # the deprecated format reads the same file, so it must yield the
+        # same frame as its replacement
+        expected_df = pandas.DataFrame(
+            TestConduitIntensityTableFormatTransformers.expected_dict)
 
         _, obs_df = self.transform_format(
             ConduitCountFormat, pandas.DataFrame,
@@ -86,6 +108,7 @@ class TestConduitCountTableFormatTransformers(TestPluginBase):
         assert_frame_equal(obs_df, expected_df)
 
 
+# same-pattern-ok: one transformer test class per format kept explicit
 class TestConduitTaxonomyFormatTransformers(TestPluginBase):
     package = f'{PACKAGE_NAME}.tests'
 
