@@ -6,7 +6,6 @@ import q2_conduit
 from q2_conduit._formats_and_types import (
     ConduitIntensityTable, ConduitIntensityFormat,
     ConduitIntensityDirectoryFormat,
-    ConduitCountTable, ConduitCountFormat, ConduitCountDirectoryFormat,
     ConduitTaxonomyTable, ConduitTaxonomyFormat,
     ConduitTaxonomyDirectoryFormat,)
 
@@ -27,16 +26,8 @@ plugin.register_formats(ConduitIntensityFormat,
 plugin.register_semantic_types(ConduitIntensityTable)
 plugin.register_artifact_class(
     ConduitIntensityTable, ConduitIntensityDirectoryFormat,
-    description='Conduit per-protein, per-sample intensity measurements.')
-
-# same-pattern-ok: registration kept explicit per type for readability
-plugin.register_formats(ConduitCountFormat, ConduitCountDirectoryFormat)
-plugin.register_semantic_types(ConduitCountTable)
-plugin.register_artifact_class(
-    ConduitCountTable, ConduitCountDirectoryFormat,
-    description='DEPRECATED alias of ConduitIntensityTable, retained so '
-                'artifacts imported under the former name remain usable. '
-                'Import new data as ConduitIntensityTable.')
+    description='Conduit per-protein-group, per-sample intensity '
+                'measurements.')
 
 # same-pattern-ok: registration kept explicit per type for readability
 plugin.register_formats(ConduitTaxonomyFormat,
@@ -44,30 +35,25 @@ plugin.register_formats(ConduitTaxonomyFormat,
 plugin.register_semantic_types(ConduitTaxonomyTable)
 plugin.register_artifact_class(
     ConduitTaxonomyTable, ConduitTaxonomyDirectoryFormat,
-    description='Conduit-provided per-protein taxonomy assignments.')
+    description='Conduit-provided per-protein-group taxonomy assignments.')
 
 
+def _read_conduit_tsv(ff) -> pandas.DataFrame:
+    result = pandas.read_csv(str(ff), sep='\t', header=0)
+    return result
+
+
+# transformers are looked up by the exact annotated class, so each format
+# needs its own registration even though both just read the file
 @plugin.register_transformer
-# load a ConduitIntensityFormat into a dataframe
 def _1(ff: ConduitIntensityFormat) -> pandas.DataFrame:
-    result = pandas.read_csv(str(ff), sep='\t', header=0)
+    result = _read_conduit_tsv(ff)
     return result
 
 
 @plugin.register_transformer
-# same-pattern-ok: one transformer per format kept explicit for readability
-# load a ConduitCountFormat into a dataframe; the deprecated format needs its
-# own registration because transformers are looked up by exact class
-def _2(ff: ConduitCountFormat) -> pandas.DataFrame:
-    result = pandas.read_csv(str(ff), sep='\t', header=0)
-    return result
-
-
-@plugin.register_transformer
-# same-pattern-ok: one transformer per format kept explicit for readability
-# load a ConduitTaxonomyFormat into a dataframe
-def _3(ff: ConduitTaxonomyFormat) -> pandas.DataFrame:
-    result = pandas.read_csv(str(ff), sep='\t', header=0)
+def _2(ff: ConduitTaxonomyFormat) -> pandas.DataFrame:
+    result = _read_conduit_tsv(ff)
     return result
 
 
@@ -76,11 +62,13 @@ plugin.methods.register_function(
     name='Extract Conduit data for use in QIIME.',
     description=(
         'Extract Conduit data into a feature table and a feature taxonomy.'),
-    inputs={'conduit_intensities': ConduitIntensityTable | ConduitCountTable,
+    inputs={'conduit_intensities': ConduitIntensityTable,
             'conduit_taxonomy': ConduitTaxonomyTable},
     input_descriptions={
-        'conduit_intensities': "Conduit intensities per protein per sample.",
-        'conduit_taxonomy': 'Conduit-provided per protein taxonomy info.'},
+        'conduit_intensities':
+            "Conduit intensities per protein group per sample.",
+        'conduit_taxonomy':
+            'Conduit-provided per protein group taxonomy info.'},
     parameters={},
     outputs=[('table', FeatureTable[Unconstrained]),
              ('taxonomy', FeatureData[Taxonomy])],

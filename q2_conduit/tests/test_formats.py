@@ -1,80 +1,56 @@
-import warnings
-
 from q2_conduit import (
-    PACKAGE_NAME, ConduitIntensityFormat, ConduitCountFormat,
-    ConduitTaxonomyFormat)
+    PACKAGE_NAME, ConduitIntensityFormat, ConduitTaxonomyFormat)
 from qiime2.plugin import ValidationError
 from qiime2.plugin.testing import TestPluginBase
 
-DEPRECATION_MSG_REGEX = r'ConduitCountTable is deprecated'
+# Pair each invalid file with a fragment of the message it must produce so a
+# test can't pass on the strength of some unrelated validation failure.
+INVALID_INTENSITY_FNAMES_TO_MSGS = {
+    'protein_group_matrix_empty.tsv':
+        'Expected at least one row',
+    'protein_group_matrix_short_missing_col.tsv':
+        "Expected column 'protein_group' to be present",
+    'protein_group_matrix_short_no_samples.tsv':
+        'Expected at least 2 columns',
+    'protein_group_matrix_short_nonnumeric.tsv':
+        'Expected only numeric intensity columns',
+}
+
+INVALID_TAXONOMY_FNAMES_TO_MSGS = {
+    'protein_group_taxonomy_empty.tsv':
+        'Expected at least one row',
+    'protein_group_taxonomy_short_missing_col.tsv':
+        "Expected column 'family' to be present",
+}
 
 
 class TestConduitIntensityTableFormat(TestPluginBase):
     package = f'{PACKAGE_NAME}.tests'
 
     def test_conduitintensitytable_format_valid(self):
-        filenames = ['protein_group_matrix_short.tsv']
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
-
-        for filepath in filepaths:
-            test_format = ConduitIntensityFormat(filepath, mode='r')
-            test_format.validate()
-
-    def test_conduitintensitytable_format_invalid(self):
-        filenames = ['protein_group_matrix_empty.tsv',
-                     'protein_group_matrix_short_missing_col.tsv',
-                     'protein_group_matrix_short_no_samples.tsv']
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
-
-        for filepath in filepaths:
-            with self.assertRaisesRegex(ValidationError, r'Expected '):
-                test_format = ConduitIntensityFormat(filepath, mode='r')
-                test_format.validate()
-
-
-# same-pattern-ok: one format test class per format kept explicit
-class TestConduitCountTableFormat(TestPluginBase):
-    """Covers the deprecated format retained for pre-rename artifacts."""
-
-    package = f'{PACKAGE_NAME}.tests'
-
-    def test_conduitcounttable_format_valid(self):
-        filenames = ['protein_group_matrix_short.tsv']
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
-
-        for filepath in filepaths:
-            test_format = ConduitCountFormat(filepath, mode='r')
-            with self.assertWarnsRegex(FutureWarning, DEPRECATION_MSG_REGEX):
-                test_format.validate()
-
-    def test_conduitcounttable_format_valid_quiet_below_max(self):
         filepath = self.get_data_path('protein_group_matrix_short.tsv')
 
-        # 'min' is the level routine use of an existing artifact triggers,
-        # so nothing should be said to someone merely reading old data
-        test_format = ConduitCountFormat(filepath, mode='r')
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            test_format.validate(level='min')
+        test_format = ConduitIntensityFormat(filepath, mode='r')
+        test_format.validate()
 
-        observed = [str(w.message) for w in caught
-                    if issubclass(w.category, FutureWarning)]
-        self.assertEqual([], observed)
+    def test_conduitintensitytable_format_invalid(self):
+        for filename, msg in INVALID_INTENSITY_FNAMES_TO_MSGS.items():
+            with self.subTest(filename=filename):
+                filepath = self.get_data_path(filename)
 
-    def test_conduitcounttable_format_invalid(self):
-        filenames = ['protein_group_matrix_empty.tsv',
-                     'protein_group_matrix_short_missing_col.tsv',
-                     'protein_group_matrix_short_no_samples.tsv']
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
+                with self.assertRaisesRegex(ValidationError, msg):
+                    test_format = ConduitIntensityFormat(filepath, mode='r')
+                    test_format.validate()
 
-        for filepath in filepaths:
-            with self.assertRaisesRegex(ValidationError, r'Expected '):
-                test_format = ConduitCountFormat(filepath, mode='r')
-                test_format.validate()
+    def test_conduitintensitytable_format_invalid_taxonomy_file(self):
+        """Both Conduit files key on protein_group, so they look alike."""
+
+        filepath = self.get_data_path('protein_group_taxonomy_short.tsv')
+
+        test_format = ConduitIntensityFormat(filepath, mode='r')
+        with self.assertRaisesRegex(
+                ValidationError, 'Expected only numeric intensity columns'):
+            test_format.validate()
 
 
 # same-pattern-ok: one format test class per format kept explicit
@@ -82,25 +58,16 @@ class TestConduitTaxonomyFormat(TestPluginBase):
     package = f'{PACKAGE_NAME}.tests'
 
     def test_conduittaxonomy_format_valid(self):
-        filenames = ['database_taxonomy_short.tsv']
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
+        filepath = self.get_data_path('protein_group_taxonomy_short.tsv')
 
-        for filepath in filepaths:
-            test_format = ConduitTaxonomyFormat(filepath, mode='r')
-            test_format.validate()
+        test_format = ConduitTaxonomyFormat(filepath, mode='r')
+        test_format.validate()
 
     def test_conduittaxonomy_format_invalid(self):
-        filenames = [
-            # empty data section
-            'database_taxonomy_empty.tsv',
-            # missing column "family"
-            'database_taxonomy_short_missing_col.tsv'
-        ]
-        filepaths = [self.get_data_path(filename)
-                     for filename in filenames]
+        for filename, msg in INVALID_TAXONOMY_FNAMES_TO_MSGS.items():
+            with self.subTest(filename=filename):
+                filepath = self.get_data_path(filename)
 
-        for filepath in filepaths:
-            with self.assertRaisesRegex(ValidationError, r'Expected '):
-                test_format = ConduitTaxonomyFormat(filepath, mode='r')
-                test_format.validate()
+                with self.assertRaisesRegex(ValidationError, msg):
+                    test_format = ConduitTaxonomyFormat(filepath, mode='r')
+                    test_format.validate()

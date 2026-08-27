@@ -2,8 +2,6 @@ from ._plugin import extract
 from ._formats_and_types import (
     ConduitIntensityTable, ConduitIntensityFormat,
     ConduitIntensityDirectoryFormat,
-    ConduitCountTable, ConduitCountFormat,
-    ConduitCountDirectoryFormat,
     ConduitTaxonomyTable, ConduitTaxonomyFormat,
     ConduitTaxonomyDirectoryFormat)
 from . import _version
@@ -35,7 +33,6 @@ __all__ = [
     "extract",
     "ConduitIntensityTable", "ConduitIntensityFormat",
     "ConduitIntensityDirectoryFormat",
-    "ConduitCountTable", "ConduitCountFormat", "ConduitCountDirectoryFormat",
     "ConduitTaxonomyTable", "ConduitTaxonomyFormat",
     "ConduitTaxonomyDirectoryFormat", "PROJECT_NAME", "PLUGIN_NAME",
     "PACKAGE_NAME", "DESCRIPTION", "LONG_DESCRIPTION",
