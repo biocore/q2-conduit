@@ -6,7 +6,7 @@ jobs:
   build:
     strategy:
       matrix:
-        python-version: ['3.9']
+        python-version: ['3.12']
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     defaults:
@@ -16,15 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
 
-      - name: Get q2-conduit and latest QIIME 2 moshpit environment
-        shell: bash
-        run: |
-          wget https://raw.githubusercontent.com/biocore/q2-conduit/refs/heads/main/environment-files/q2-conduit-qiime2-moshpit-2025.7.yml
-
       - uses: conda-incubator/setup-miniconda@v2
         with:
           activate-environment: q2-conduit
-          environment-file: q2-conduit-qiime2-moshpit-2025.7.yml
+          # the checked-out copy, so a branch that edits this file is tested
+          # against its own version of it rather than against main's
+          environment-file: environment-files/q2-conduit-tiny-2026.7.yml
           auto-activate-base: false
 
       - name: Install and run unit tests

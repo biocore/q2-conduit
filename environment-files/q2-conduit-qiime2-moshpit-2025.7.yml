@@ -1,9 +1,0 @@
-channels:
-- https://packages.qiime2.org/qiime2/2025.7/moshpit/released
-- conda-forge
-- bioconda
-dependencies:
-  - qiime2-moshpit
-  - pip
-  - pip:
-    - q2-conduit@git+https://github.com/biocore/q2-conduit.git

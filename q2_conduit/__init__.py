@@ -1,7 +1,7 @@
 from ._plugin import extract
 from ._formats_and_types import (
-    ConduitCountTable, ConduitCountFormat,
-    ConduitCountDirectoryFormat,
+    ConduitIntensityTable, ConduitIntensityFormat,
+    ConduitIntensityDirectoryFormat,
     ConduitTaxonomyTable, ConduitTaxonomyFormat,
     ConduitTaxonomyDirectoryFormat)
 from . import _version
@@ -31,7 +31,8 @@ CITATIONS_FNAME = _meta["citations_fname"]
 
 __all__ = [
     "extract",
-    "ConduitCountTable", "ConduitCountFormat", "ConduitCountDirectoryFormat",
+    "ConduitIntensityTable", "ConduitIntensityFormat",
+    "ConduitIntensityDirectoryFormat",
     "ConduitTaxonomyTable", "ConduitTaxonomyFormat",
     "ConduitTaxonomyDirectoryFormat", "PROJECT_NAME", "PLUGIN_NAME",
     "PACKAGE_NAME", "DESCRIPTION", "LONG_DESCRIPTION",
